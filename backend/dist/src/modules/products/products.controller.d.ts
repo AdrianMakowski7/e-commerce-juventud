@@ -1,0 +1,437 @@
+import { ProductsService } from './products.service';
+import { CreateProductDto, UpdateProductDto, ProductQueryDto } from './dto/product.dto';
+export declare class ProductsController {
+    private readonly productsService;
+    constructor(productsService: ProductsService);
+    create(createProductDto: CreateProductDto): Promise<{
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            image: string | null;
+            isActive: boolean;
+            order: number;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            description: string | null;
+            slug: string;
+            icon: string | null;
+            parentId: string | null;
+        };
+        variants: {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            sku: string | null;
+            price: import("@prisma/client/runtime/library").Decimal | null;
+            stock: number;
+            productId: string;
+            attributes: import("@prisma/client/runtime/library").JsonValue;
+        }[];
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    }>;
+    findAll(query: ProductQueryDto): Promise<{
+        data: ({
+            images: {
+                id: string;
+                order: number;
+                createdAt: Date;
+                url: string;
+                alt: string | null;
+                productId: string;
+            }[];
+            category: {
+                id: string;
+                name: string;
+                slug: string;
+            };
+            variants: {
+                id: string;
+                isActive: boolean;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                sku: string | null;
+                price: import("@prisma/client/runtime/library").Decimal | null;
+                stock: number;
+                productId: string;
+                attributes: import("@prisma/client/runtime/library").JsonValue;
+            }[];
+        } & {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            description: string | null;
+            slug: string;
+            sku: string | null;
+            price: import("@prisma/client/runtime/library").Decimal;
+            compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+            cost: import("@prisma/client/runtime/library").Decimal | null;
+            stock: number;
+            lowStockThreshold: number;
+            trackInventory: boolean;
+            weight: import("@prisma/client/runtime/library").Decimal | null;
+            dimensions: string | null;
+            featuredImage: string | null;
+            metaTitle: string | null;
+            metaDescription: string | null;
+            tags: string[];
+            isFeatured: boolean;
+            isOnSale: boolean;
+            views: number;
+            sales: number;
+            categoryId: string | null;
+        })[];
+        meta: {
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+        };
+    }>;
+    getFeatured(limit?: number): Promise<({
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            name: string;
+            slug: string;
+        };
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    })[]>;
+    getBestSellers(limit?: number): Promise<({
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            name: string;
+            slug: string;
+        };
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    })[]>;
+    getOnSale(limit?: number): Promise<({
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            name: string;
+            slug: string;
+        };
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    })[]>;
+    findBySlug(slug: string): Promise<{
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            image: string | null;
+            isActive: boolean;
+            order: number;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            description: string | null;
+            slug: string;
+            icon: string | null;
+            parentId: string | null;
+        };
+        variants: {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            sku: string | null;
+            price: import("@prisma/client/runtime/library").Decimal | null;
+            stock: number;
+            productId: string;
+            attributes: import("@prisma/client/runtime/library").JsonValue;
+        }[];
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    }>;
+    findOne(id: string): Promise<{
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            image: string | null;
+            isActive: boolean;
+            order: number;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            description: string | null;
+            slug: string;
+            icon: string | null;
+            parentId: string | null;
+        };
+        variants: {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            sku: string | null;
+            price: import("@prisma/client/runtime/library").Decimal | null;
+            stock: number;
+            productId: string;
+            attributes: import("@prisma/client/runtime/library").JsonValue;
+        }[];
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    }>;
+    update(id: string, updateProductDto: UpdateProductDto): Promise<{
+        images: {
+            id: string;
+            order: number;
+            createdAt: Date;
+            url: string;
+            alt: string | null;
+            productId: string;
+        }[];
+        category: {
+            id: string;
+            image: string | null;
+            isActive: boolean;
+            order: number;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            description: string | null;
+            slug: string;
+            icon: string | null;
+            parentId: string | null;
+        };
+        variants: {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            sku: string | null;
+            price: import("@prisma/client/runtime/library").Decimal | null;
+            stock: number;
+            productId: string;
+            attributes: import("@prisma/client/runtime/library").JsonValue;
+        }[];
+    } & {
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        description: string | null;
+        slug: string;
+        sku: string | null;
+        price: import("@prisma/client/runtime/library").Decimal;
+        compareAtPrice: import("@prisma/client/runtime/library").Decimal | null;
+        cost: import("@prisma/client/runtime/library").Decimal | null;
+        stock: number;
+        lowStockThreshold: number;
+        trackInventory: boolean;
+        weight: import("@prisma/client/runtime/library").Decimal | null;
+        dimensions: string | null;
+        featuredImage: string | null;
+        metaTitle: string | null;
+        metaDescription: string | null;
+        tags: string[];
+        isFeatured: boolean;
+        isOnSale: boolean;
+        views: number;
+        sales: number;
+        categoryId: string | null;
+    }>;
+    remove(id: string): Promise<{
+        message: string;
+    }>;
+}

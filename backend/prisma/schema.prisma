@@ -1,0 +1,595 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USERS & AUTH
+// ============================================
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  avatar    String?
+
+  isActive  Boolean  @default(true)
+  isAdmin   Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  orders      Order[]
+  mediaFiles  MediaFile[]
+
+  @@map("users")
+}
+
+// ============================================
+// PRODUCT CATALOG
+// ============================================
+
+model ProductCategory {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?   @db.Text
+  slug        String    @unique
+  image       String?
+  icon        String?
+  order       Int       @default(0)
+  isActive    Boolean   @default(true)
+
+  // Jerarquía de categorías
+  parentId    String?
+  parent      ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  subcategories ProductCategory[] @relation("CategoryHierarchy")
+
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([parentId])
+  @@map("product_categories")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  slug        String   @unique
+  sku         String?  @unique
+
+  // Pricing
+  price       Decimal  @db.Decimal(10, 2)
+  compareAtPrice Decimal? @db.Decimal(10, 2)  // Precio anterior (para mostrar descuento)
+  cost        Decimal? @db.Decimal(10, 2)     // Costo del producto (para calcular ganancia)
+
+  // Inventory
+  stock       Int      @default(0)
+  lowStockThreshold Int @default(5)
+  trackInventory Boolean @default(true)
+
+  // Product details
+  weight      Decimal? @db.Decimal(10, 2)
+  dimensions  String?  // ej: "20x30x10 cm"
+
+  // Images
+  images      ProductImage[]
+  featuredImage String?
+
+  // Categorización
+  categoryId  String?
+  category    ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  // Variants (tallas, colores, etc)
+  variants    ProductVariant[]
+
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  tags            String[] @default([])
+
+  // Estado
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  isOnSale    Boolean  @default(false)
+
+  // Analytics
+  views       Int      @default(0)
+  sales       Int      @default(0)
+
+  // Relaciones
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isFeatured])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  url       String
+  alt       String?
+  order     Int      @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  name      String   // ej: "Talla L - Color Rojo"
+  sku       String?  @unique
+  price     Decimal? @db.Decimal(10, 2)  // Si el precio varía por variante
+  stock     Int      @default(0)
+
+  // Atributos (almacenados como JSON para flexibilidad)
+  attributes Json    // ej: { "size": "L", "color": "Rojo" }
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+// ============================================
+// SHOPPING CART
+// ============================================
+
+model Cart {
+  id        String   @id @default(uuid())
+
+  userId    String?  @unique
+  sessionId String?  // Para usuarios no autenticados
+
+  items     CartItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  variantId String?
+  quantity  Int      @default(1)
+
+  // Snapshot del precio al momento de agregar al carrito
+  priceSnapshot Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cartId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+// ============================================
+// ORDERS & PAYMENTS
+// ============================================
+
+model Order {
+  id            String      @id @default(uuid())
+  orderNumber   String      @unique  // Número de orden amigable (ej: ORD-001234)
+
+  // Cliente
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  customerEmail String
+  customerName  String
+  customerPhone String?
+
+  // Dirección de envío
+  shippingAddress Json       // { street, city, state, zipCode, country }
+
+  // Items
+  items         OrderItem[]
+
+  // Totales
+  subtotal      Decimal     @db.Decimal(10, 2)
+  shippingCost  Decimal     @db.Decimal(10, 2) @default(0)
+  tax           Decimal     @db.Decimal(10, 2) @default(0)
+  discount      Decimal     @db.Decimal(10, 2) @default(0)
+  total         Decimal     @db.Decimal(10, 2)
+
+  // Cupón aplicado
+  couponId      String?
+  coupon        Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode    String?     // Snapshot del código del cupón usado
+
+  // Estado
+  status        OrderStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // Pago
+  payment       Payment?
+
+  // Notas
+  customerNotes String?     @db.Text
+  adminNotes    String?     @db.Text
+
+  // Timestamps
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  paidAt        DateTime?
+  shippedAt     DateTime?
+  deliveredAt   DateTime?
+  cancelledAt   DateTime?
+
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([customerEmail])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING       // Pendiente de pago
+  PROCESSING    // Pagado, preparando envío
+  SHIPPED       // Enviado
+  DELIVERED     // Entregado
+  CANCELLED     // Cancelado
+  REFUNDED      // Reembolsado
+}
+
+enum PaymentStatus {
+  PENDING       // Pendiente
+  PROCESSING    // Procesando
+  PAID          // Pagado
+  FAILED        // Falló
+  REFUNDED      // Reembolsado
+  CANCELLED     // Cancelado
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  // Snapshot de datos del producto al momento de la compra
+  productName     String
+  productImage    String?
+  variantName     String?
+
+  quantity        Int
+  unitPrice       Decimal  @db.Decimal(10, 2)
+  subtotal        Decimal  @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+
+  orderId         String        @unique
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // MercadoPago
+  provider        PaymentProvider @default(MERCADOPAGO)
+  providerPaymentId String?     // ID del pago en MercadoPago
+  preferenceId    String?       // ID de la preferencia de MercadoPago
+
+  amount          Decimal       @db.Decimal(10, 2)
+  currency        String        @default("ARS")
+
+  status          PaymentStatus @default(PENDING)
+
+  // Metadata del pago
+  paymentMethod   String?       // Tipo de pago (credit_card, debit_card, etc)
+  paymentDetails  Json?         // Detalles adicionales del pago
+
+  // Timestamps
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  paidAt          DateTime?
+
+  @@index([orderId])
+  @@index([providerPaymentId])
+  @@map("payments")
+}
+
+enum PaymentProvider {
+  MERCADOPAGO
+  STRIPE
+  PAYPAL
+}
+
+// ============================================
+// ANALYTICS
+// ============================================
+
+model ProductAnalytics {
+  id            String   @id @default(uuid())
+  productId     String
+
+  date          DateTime @default(now())
+  views         Int      @default(0)
+  addToCart     Int      @default(0)
+  purchases     Int      @default(0)
+  revenue       Decimal  @db.Decimal(10, 2) @default(0)
+
+  @@index([productId, date])
+  @@map("product_analytics")
+}
+
+// ============================================
+// COUPONS / DISCOUNT CODES
+// ============================================
+
+model Coupon {
+  id          String   @id @default(uuid())
+  code        String   @unique  // Código del cupón (ej: "VERANO2024")
+
+  // Tipo de descuento
+  type        CouponType  // PERCENTAGE o FIXED_AMOUNT
+  value       Decimal     @db.Decimal(10, 2)  // Porcentaje (ej: 10) o monto fijo (ej: 5.00)
+
+  // Límites
+  minPurchase Decimal?    @db.Decimal(10, 2)  // Compra mínima requerida
+  maxDiscount Decimal?    @db.Decimal(10, 2)  // Descuento máximo (solo para porcentaje)
+  usageLimit  Int?        // Número máximo de usos totales
+  usageCount  Int         @default(0)         // Contador de usos
+
+  // Usuario específico (opcional)
+  perUserLimit Int?       // Límites de uso por usuario
+
+  // Validez
+  startDate   DateTime    @default(now())
+  endDate     DateTime?   // Null = sin fecha de expiración
+
+  // Estado
+  isActive    Boolean     @default(true)
+
+  // Descripción
+  description String?     @db.Text
+
+  // Relaciones
+  orders      Order[]
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+  @@index([startDate, endDate])
+  @@map("coupons")
+}
+
+enum CouponType {
+  PERCENTAGE    // Descuento porcentual (ej: 10%)
+  FIXED_AMOUNT  // Monto fijo (ej: $5)
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+
+model StoreSettings {
+  id        String   @id @default(uuid())
+
+  // Información de la tienda
+  storeName        String   @default("Football Store")
+  storeDescription String?  @db.Text
+  logo             String?
+  favicon          String?
+
+  // Colores del tema (hex format)
+  primaryColor    String @default("#1976d2")
+  secondaryColor  String @default("#dc004e")
+  accentColor     String @default("#ff9800")
+
+  // Configuración de envío
+  freeShippingThreshold Decimal? @db.Decimal(10, 2)
+  defaultShippingCost   Decimal  @db.Decimal(10, 2) @default(0)
+
+  // Configuración de MercadoPago
+  mercadopagoPublicKey String?
+  mercadopagoAccessToken String?
+
+  // Social Media
+  socialMedia Json?  // { instagram, facebook, twitter, youtube }
+
+  // Metadata
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("store_settings")
+}
+
+model SeoSettings {
+  id        String   @id @default(uuid())
+
+  // Configuración SEO global
+  siteName         String   @default("Football Store")
+  siteTitle        String   @default("Football Store - Official Team Merchandise")
+  siteDescription  String   @default("Official merchandise store for your favorite football team") @db.Text
+  siteKeywords     String[] @default([])
+
+  // Open Graph (redes sociales)
+  ogImage          String?  // Imagen para compartir en redes sociales
+  ogType           String   @default("website")
+
+  // Twitter Card
+  twitterCard      String   @default("summary_large_image")
+  twitterSite      String?  // @username
+  twitterCreator   String?  // @username
+
+  // Configuración técnica
+  robots           String   @default("index, follow")
+  googleSiteVerification String?
+  bingSiteVerification   String?
+
+  // Idioma y región
+  language         String   @default("es")
+  region           String   @default("UY")  // Uruguay
+
+  // Schema.org
+  organizationType String   @default("SportsOrganization")
+  contactEmail     String?
+  contactPhone     String?
+  address          Json?    // { street, city, state, zipCode, country }
+
+  // Metadata
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("seo_settings")
+}
+
+// ============================================
+// CONTENT MANAGEMENT (CMS)
+// ============================================
+
+model PageContent {
+  id        String   @id @default(uuid())
+
+  // Identificador único de la página/sección
+  pageId    String   @unique  // ej: "home_hero", "home_about", "footer_contact"
+
+  // Tipo de contenido
+  type      ContentType @default(SECTION)
+
+  // Contenido
+  title     String?
+  subtitle  String?  @db.Text
+  content   String?  @db.Text
+
+  // Imágenes
+  image     String?
+  imageAlt  String?
+
+  // Botones/CTAs
+  buttonText String?
+  buttonLink String?
+  secondaryButtonText String?
+  secondaryButtonLink String?
+
+  // Configuración adicional (JSON flexible)
+  metadata  Json?    // Para datos personalizados
+
+  // Estado
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([pageId])
+  @@index([type])
+  @@map("page_contents")
+}
+
+enum ContentType {
+  HERO          // Banner principal
+  SECTION       // Sección general
+  TEXT_BLOCK    // Bloque de texto
+  IMAGE_BLOCK   // Bloque de imagen
+  CTA           // Call to Action
+  FEATURE       // Característica
+}
+
+// ============================================
+// MEDIA LIBRARY
+// ============================================
+
+model MediaFolder {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+
+  // Jerarquía de carpetas
+  parentId    String?
+  parent      MediaFolder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  subfolders  MediaFolder[] @relation("FolderHierarchy")
+
+  // Archivos en esta carpeta
+  files       MediaFile[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([parentId])
+  @@map("media_folders")
+}
+
+model MediaFile {
+  id          String   @id @default(uuid())
+
+  // Información del archivo
+  filename    String   // Nombre original del archivo
+  path        String   // Ruta donde se guarda el archivo
+  url         String   // URL pública para acceder
+  mimeType    String   // image/jpeg, image/png, etc.
+  size        Int      // Tamaño en bytes
+
+  // Dimensiones (solo para imágenes)
+  width       Int?
+  height      Int?
+
+  // Metadata
+  alt         String?  // Texto alternativo
+  title       String?  // Título de la imagen
+
+  // Carpeta
+  folderId    String?
+  folder      MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  // Usuario que subió
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([uploadedById])
+  @@index([mimeType])
+  @@index([folderId])
+  @@map("media_files")
+}
